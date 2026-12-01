@@ -11,10 +11,10 @@ export interface PairLifts {
 }
 
 export const pairLifts: PairLifts = {
-    "teammates": 0.9904993468373141,
-    "opponents": 0.9970800282225942,
+    "teammates": 0.9919662910796643,
+    "opponents": 1.0080289417687822,
     "from": "2026-04-09",
-    "through": "2026-11-19",
-    "days": 103,
-    "playerDays": 5788
+    "through": "2026-11-30",
+    "days": 112,
+    "playerDays": 6175
 };
