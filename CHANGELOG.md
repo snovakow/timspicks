@@ -2,6 +2,10 @@
 
 Version Release Notes
 
+## 1.0.1 - 2026-12-01
+
+- Bug fix and user interface improvement
+
 ## 1.0.0 - 2026-11-27
 
 - Calendar of past game days, each with its games, the players its pick lists held, and their odds and results
