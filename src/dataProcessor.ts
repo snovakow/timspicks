@@ -551,9 +551,9 @@ export const oddsNameMap = new Map<string, string>();
 oddsNameMap.set("Aatu Räty", "Aatu Raty");
 oddsNameMap.set("Aleksanteri Kaskimaki", "Alexander Kaskimäki"); // bet4
 oddsNameMap.set("Alex DeBrincat", "Alex Debrincat"); // BetMGM
-oddsNameMap.set("Alex Kerfoot", "Alexander Kerfoot"); // bet1 bet2 bet4 bet5 bet6
+oddsNameMap.set("Alex Kerfoot", "Alexander Kerfoot"); // bet1 bet2 bet4 bet6
 oddsNameMap.set("Alexander Wennberg", "Alex Wennberg"); // FanDuel
-oddsNameMap.set("Alexei Toropchenko", "Alexey Toropchenko"); // bet1 bet2 bet3 bet5 bet6
+oddsNameMap.set("Alexei Toropchenko", "Alexey Toropchenko"); // bet1 bet2 bet3 bet6
 oddsNameMap.set("Alexis Lafrenière", "Alexis Lafreniere"); // DraftKings FanDuel
 oddsNameMap.set("Aliaksei Protas", "Alexei Protas"); // BetRivers (lang)
 oddsNameMap.set("Anton Silaev", "Anton Silayev"); // bet2 bet4
@@ -580,7 +580,7 @@ oddsNameMap.set("Jake Middleton", "Jacob Middleton"); // BetRivers (lang)
 oddsNameMap.set("James van Riemsdyk", "James Van Riemsdyk"); // BetMGM
 oddsNameMap.set("Jeffrey Viel", "Jeff Viel"); // bet1 bet2 bet3 bet4
 oddsNameMap.set("JJ Peterka", "John-Jason Peterka"); // BetRivers
-oddsNameMap.set("Joe Veleno", "Joseph Veleno"); // bet4 bet5 bet6
+oddsNameMap.set("Joe Veleno", "Joseph Veleno"); // bet4 bet6
 oddsNameMap.set("Josh Morrissey", "Joshua Morrissey"); // BetRivers
 oddsNameMap.set("Josh Norris", "Joshua Norris"); // bet1 bet2 bet3 bet4
 oddsNameMap.set("Josh Samanski", "Joshua Samanski"); // bet3
@@ -682,7 +682,7 @@ export const mapPlayers = (
 // Each book's spellings for the two Elias Petterssons, by player id, since the plain name can't tell them apart. A
 // book that changed its spelling keeps the old one after the new, since older snapshots still carry it
 const eliasPettersson: Record<number, Partial<Record<SportsbookKey, string[]>>> = {
-	8480012: { bet1: ["Elias Pettersson"], bet2: ["Elias Pettersson #40"], bet3: ["Elias Pettersson", "Elias Pettersson (1998)"], bet4: ["Elias Pettersson (1998)"], bet5: ["Elias Pettersson"], bet6: ["Elias Pettersson"] },
+	8480012: { bet1: ["Elias Pettersson"], bet2: ["Elias Pettersson #40"], bet3: ["Elias Pettersson", "Elias Pettersson (1998)"], bet4: ["Elias Pettersson (1998)"], bet6: ["Elias Pettersson"] },
 	8483678: { bet1: ["Elias-Nils Pettersson"], bet2: ["Elias Nils Pettersson #25", "Elias Pettersson #25"], bet3: ["Elias Nils Pettersson"], bet4: ["Elias Pettersson (2004)"] },
 };
 // The name whose players are priced by the table above rather than by name
