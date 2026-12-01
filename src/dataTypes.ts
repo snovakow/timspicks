@@ -2,7 +2,6 @@ import logo1 from './sportsbook-logo/sb-logo-16-draftkings.svg';
 import logo2 from './sportsbook-logo/sb-logo-16-fanduel.svg';
 import logo3 from './sportsbook-logo/sb-logo-16-mgm.svg';
 import logo4 from './sportsbook-logo/sb-logo-16-betrivers.svg';
-import logo5 from './sportsbook-logo/sb-logo-16-score.svg';
 import logo6 from './sportsbook-logo/bet365.svg';
 
 export const AllStrategies = ['least1', 'points', 'hits'] as const;
@@ -76,7 +75,6 @@ const logos: Partial<Record<SportsbookKey, string>> = {
     bet2: logo2,
     bet3: logo3,
     bet4: logo4,
-    bet5: logo5,
     bet6: logo6,
 };
 export const Sportsbooks: Record<SportsbookKey, Sportsbook> = Object.fromEntries(
