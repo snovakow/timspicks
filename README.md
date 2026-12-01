@@ -82,7 +82,6 @@ The rewards changed for the 2026-2027 season. Per game day, 1 correct pick now e
 [BetRivers](https://on.betrivers.ca/?page=sportsbook&group=1000093657&type=playerprops)
 [Caesars](https://sportsbook.caesars.com/icehockey?id=b7b715a9-c7e8-4c47-af0a-77385b525e09)
 [Hard Rock](https://www.hardrock.bet)
-[theScore](https://www.thescore.bet/)
 
 Reacts adaptively to light-dark scheme
 
