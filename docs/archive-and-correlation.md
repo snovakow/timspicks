@@ -142,7 +142,7 @@ filled in afterwards from closing lines, and the snapshot folder's
 
 | books | where |
 | --- | --- |
-| bet6 | every slot from 2026-04-09, where the archive starts, until it was first fetched with the other books |
+| bet5 | every slot from 2026-04-09, where the archive starts, until it was first fetched with the other books |
 | bet1–bet4 | every slot on 2026-09-29 and 2026-09-30, missed while the cron was off |
 | bet3 | 2026-10-12's 1300 slot, whose capture came back empty; prices taken after the game |
 
