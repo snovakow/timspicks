@@ -142,7 +142,7 @@ filled in afterwards from closing lines, and the snapshot folder's
 
 | books | where |
 | --- | --- |
-| bet5, bet6 | every slot from 2026-04-09, where the archive starts, until they were first fetched with the other books |
+| bet6 | every slot from 2026-04-09, where the archive starts, until it was first fetched with the other books |
 | bet1–bet4 | every slot on 2026-09-29 and 2026-09-30, missed while the cron was off |
 | bet3 | 2026-10-12's 1300 slot, whose capture came back empty; prices taken after the game |
 
@@ -155,8 +155,9 @@ result that reads them, and checks each result on the days whose prices were all
 captured. Until there are enough of those days, no sportsbook result changes its
 conclusion. Its report's header lists exactly which books and days hold them.
 
-Adding a book to the Avg changes the prices the fit reads on every archived day,
-so the lifts need a refit once that book's backfill is in both archives.
+Adding a book to the Avg, or taking one out, changes the prices the fit reads on
+every archived day, so the lifts need a refit, for an added book once its
+backfill is in both archives.
 
 ## Checklist
 
