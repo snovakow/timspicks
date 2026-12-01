@@ -975,27 +975,34 @@ function fetchBet2(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 			}
 			$markets = $list;
 		}
-		if (count($markets) > 1) {
+		if (count($markets) > 1 && array_filter($markets, fn($market) => isset($market->marketLevels))) {
 			$list = [];
 			foreach ($markets as $market) {
 				if (!isset($market->marketLevels)) continue;
-				if ($market->marketLevels[0] !== 'AVB_EVENT') continue;
+				if (($market->marketLevels[0] ?? null) !== 'AVB_EVENT') continue;
 				$list[] = $market;
 			}
 			$markets = $list;
+		} elseif (count($markets) > 1) {
+			/* Without market levels nothing tells the copies apart. Copies with the same prices are one market listed
+			   twice, so one is read. Copies that differ can't all be the anytime market, and reading the wrong one
+			   would put another market's prices on the site, so the game is left out and the run warns */
+			$prices = fanduelPrices($markets[0]);
+			foreach (array_slice($markets, 1) as $market) {
+				if (fanduelPrices($market) == $prices) continue;
+				$game = $event->attachments->events->{$eventId}->name ?? "game $eventId";
+				$output['warning'][] = "{$output['title']}: no odds for $game, whose anytime goal scorer market is listed twice with different prices";
+				$markets = [];
+				break;
+			}
+			if ($markets) $markets = [$markets[0]];
 		}
 
 		foreach ($markets as $market) {
-			foreach ($market->runners as $runner) {
-				// Skip a runner listed without a price: dividing by its missing denominator stops the whole run
-				if (empty($runner->winRunnerOdds->trueOdds->fractionalOdds->denominator)) continue;
-				$num = $runner->winRunnerOdds->trueOdds->fractionalOdds->numerator;
-				$den = $runner->winRunnerOdds->trueOdds->fractionalOdds->denominator;
-				$trueOdds = $num / $den + 1;
-
+			foreach (fanduelPrices($market) as $name => $odds) {
 				$map[] = [
-					"name" => $runner->runnerName,
-					"odds" => $trueOdds
+					"name" => (string)$name,
+					"odds" => $odds
 				];
 			}
 		}
@@ -1009,6 +1016,19 @@ function fetchBet2(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 
 	$output['content'] = count($eventIds) . " games of data have been merged and written to $local_file";
 	return $output;
+}
+
+/* A bet2 market's prices as decimal odds, by runner name in the market's order. A runner listed without a price
+   is skipped: dividing by its missing denominator would stop the whole run */
+function fanduelPrices(object $market)
+{
+	$prices = [];
+	foreach ($market->runners ?? [] as $runner) {
+		$fraction = $runner->winRunnerOdds->trueOdds->fractionalOdds ?? null;
+		if (empty($fraction->denominator)) continue;
+		$prices[$runner->runnerName] = $fraction->numerator / $fraction->denominator + 1;
+	}
+	return $prices;
 }
 
 /* BetMGM */
