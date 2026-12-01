@@ -14,7 +14,7 @@ Arguments: $ARGUMENTS
 This skill answers four questions from the archive: the recorded pick lists, odds and results. A fifth part judges each of them against the prices backfilled after the games.
 - **Correlation.** Do picks from one game, on one team or on opposing teams, score together more or less than their odds say? Does that hold for the players near the top of the lists, whom the picks come from? Do the app's correlation lifts improve its picks?
 - **Time slot.** A slot is the number of games left in the lists when the picks are made, 1, 2, 3 or 4+: the app's Pool Slots, so it's also how late in the day they're made. Does any slot, or picking at the day's first or last window, give better results? And do a player's odds predict his result better closer to his game?
-- **Sportsbooks.** Does the top ticket of one book, or of the average of any combination of the books, hit more often? Those are every subset of the books in the book list that aren't off: 63 for six books. The average of all of them is the Avg.
+- **Sportsbooks.** Does the top ticket of one book, or of the average of any combination of the books, hit more often? Those are every subset of the books in the book list that aren't off: 31 for five books. The average of all of them is the Avg.
 - **Regular season vs playoffs.** Does any of those answers change between the two? Playoff days have fewer games, lower odds and the same two teams night after night, so a result can hold in one and not the other, and pooling can hide it.
 - **Backfilled vs captured prices.** Some of the archive's prices were filled in after the games from their closing lines, marked in each snapshot folder's `backfill.json`. A closing price knows late news that a price captured before the game didn't. Does each answer hold on the days whose prices were all captured?
 
@@ -90,7 +90,7 @@ Archived days come from every site folder's index of the archive, `data/days.jso
 
 ### 3. Sportsbooks
 
-- **Subsets.** Every test here runs over every subset of the books: each book alone, each pair, each triple and so on, and all of them, which is the Avg. Six books give 63. A subset prices a player at the average of its books that price him, as the Avg does. The app shows only the books and the Avg; the other subsets exist only in this analysis.
+- **Subsets.** Every test here runs over every subset of the books: each book alone, each pair, each triple and so on, and all of them, which is the Avg. Five books give 31. A subset prices a player at the average of its books that price him, as the Avg does. The app shows only the books and the Avg; the other subsets exist only in this analysis.
 - A subset's top ticket is the best by its own prices among the players with an Avg, as the app highlights a book's. A subset of three or more books prices every player the Avg does, so its lists are the Avg's and only the prices differ. Only windows where every subset has a ticket count, which leaves out a window where a book priced no listed player.
 - **Backfilled.** Every day counts, closing prices included. The "backfilled" columns count the windows, and the player-days, where some of a subset's prices were backfilled closing prices. Those know late news, so a subset holding them can look better than it would have picked; section 5 checks each result on the captured days alone.
 - **Differs from Avg.** The windows where a subset's ticket isn't the Avg's, usually by one list, with both tickets' Streak rate there. Only those windows can separate a subset from the Avg.
