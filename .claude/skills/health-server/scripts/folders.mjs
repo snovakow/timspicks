@@ -29,6 +29,60 @@ const realOr = (path) => { try { return realpathSync(path); } catch { return pat
 // The update folder holds update.php, and update.php loads fetch_lib.php from ../<lib>
 export const validUpdate = (dir, lib) => isFile(join(dir, 'update.php')) && isFile(join(dir, '..', lib, 'fetch_lib.php'));
 
+/*
+	The URL a cron command calls update.php at: the one whose path ends in update.php, so a proxy or another call
+	on the same line isn't taken for it. curl and wget also take a URL with no scheme, which they read as http
+*/
+const callUrl = (command) => {
+	const namesUpdate = (text) => /^[^?#]*\/update\.php(?:[?#]|$)/i.test(text);
+	const withScheme = [...command.matchAll(/\bhttps?:\/\/[^\s"'<>]+/gi)].map((match) => match[0]);
+	const bare = /(?:^|[\s;&|(/])(?:curl|wget)\s/.test(command)
+		? command.split(/\s+/).map((word) => word.replace(/^["']+|["';]+$/g, ''))
+			.find((word) => /^(?:\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::\d+)?\//i.test(word) && namesUpdate(word))
+		: null;
+	return withScheme.find(namesUpdate) ?? (bare ? `http://${bare}` : null) ?? withScheme[0] ?? null;
+};
+
+/*
+	Every spelling of the host a URL calls. curl names the host the way the cron line spells it, where URL rewrites
+	some: it keeps the brackets on an IPv6 address, fills out a short IPv4 form and encodes a non-ASCII name
+*/
+const hostSpellings = (url, parsed) => {
+	const authority = (/^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url)?.[1] ?? '').replace(/^.*@/, '');
+	const typed = /^\[([^\]]*)\]/.exec(authority)?.[1] ?? authority.replace(/:\d*$/, '');
+	return [...new Set([parsed.hostname, parsed.hostname.replace(/^\[|\]$/g, ''), typed].map((name) => name.toLowerCase()).filter(Boolean))];
+};
+
+// One cron line that calls update.php: its schedule, what its URL says, and the log it appends to
+export const cronCall = (line) => {
+	const macro = /^(@\w+)\s+(.*)$/.exec(line);
+	const fields = line.split(/\s+/);
+	const schedule = macro ? macro[1] : fields.slice(0, 5).join(' ');
+	const command = macro ? macro[2] : fields.slice(5).join(' ');
+	const url = callUrl(command);
+	let lib = null;
+	let urlPath = '/update.php';
+	let hosts = [];
+	try {
+		const parsed = new URL(url);
+		lib = parsed.searchParams.get('lib');
+		urlPath = parsed.pathname;
+		hosts = hostSpellings(url, parsed);
+	} catch { /* no usable URL */ }
+	const target = /(?:^|\s)>>?\s*("?)([^\s"]+)\1/.exec(command)?.[2] ?? null;
+	return {
+		line,
+		schedule,
+		// The host the call goes to, in each spelling an error can name it by
+		hosts,
+		// update.php's own default when the URL has no lib
+		lib: lib ?? 'public',
+		urlPath,
+		// Cron runs from the home folder, so a relative log lands there
+		log: target ? (target.startsWith('~') ? expand(target) : resolve(home, target)) : null,
+	};
+};
+
 // repoRoot: the checkout, whose own timspicks_update/ is the source and never counts as the deployed copy.
 // update, lib: overrides for when discovery fails.
 export const locate = ({ repoRoot, update = null, lib: libOption = null }) => {
@@ -36,30 +90,7 @@ export const locate = ({ repoRoot, update = null, lib: libOption = null }) => {
 
 	const cronJobs = (tryRun('crontab', ['-l']) ?? '').split('\n').map((line) => line.trim())
 		.filter((line) => line && !line.startsWith('#') && /\bupdate\.php\b/.test(line))
-		.map((line) => {
-			const macro = /^(@\w+)\s+(.*)$/.exec(line);
-			const fields = line.split(/\s+/);
-			const schedule = macro ? macro[1] : fields.slice(0, 5).join(' ');
-			const command = macro ? macro[2] : fields.slice(5).join(' ');
-			const url = /\bhttps?:\/\/[^\s"'<>]+/.exec(command)?.[0] ?? null;
-			let lib = null;
-			let urlPath = '/update.php';
-			try {
-				const parsed = new URL(url);
-				lib = parsed.searchParams.get('lib');
-				urlPath = parsed.pathname;
-			} catch { /* no usable URL */ }
-			const target = /(?:^|\s)>>?\s*("?)([^\s"]+)\1/.exec(command)?.[2] ?? null;
-			return {
-				line,
-				schedule,
-				// update.php's own default when the URL has no lib
-				lib: lib ?? 'public',
-				urlPath,
-				// Cron runs from the home folder, so a relative log lands there
-				log: target ? (target.startsWith('~') ? expand(target) : resolve(home, target)) : null,
-			};
-		});
+		.map(cronCall);
 
 	// The web server's config names the folder each host serves
 	const webServerRunning = processes.some((line) => /\/(?:httpd|apache2|nginx)(?:\s|$)/.test(line));
