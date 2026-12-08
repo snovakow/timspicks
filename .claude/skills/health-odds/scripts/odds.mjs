@@ -16,6 +16,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+// Hosts stay out of the report, the way the docs leave them out; the path still says which feed it was
+import { maskHosts } from '../../health-server/scripts/mask.mjs';
 
 const ET = 'America/New_York';
 const LISTS = ['1', '2', '3'];
@@ -68,8 +70,6 @@ const sameBytes = (a, b) => { try { return readFileSync(a).equals(readFileSync(b
 const clip = (text, max = 160) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 const plural = (count, word, many = `${word}s`) => `${count} ${count === 1 ? word : many}`;
 const few = (items, max = SHOW) => (items.length > max ? `${items.slice(0, max).join(', ')} and ${items.length - max} more` : items.join(', '));
-// Hosts stay out of the report, the way the docs leave them out; the path still says which feed it was
-const maskHosts = (text) => text.replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^/\s"'`<>]+/gi, '$1<host>');
 const push = (map, key, value) => {
 	const list = map.get(key);
 	if (list) list.push(value);
@@ -1029,12 +1029,18 @@ const ourNamesOf = (player, roster, archive = false) => [...new Set((archive ? [
 // The entry each matcher would need: the app's looks up the roster name in the map, the archive's the
 // pick-list name in the map read both ways
 const suggestions = new Map();
-const suggest = (key, value, book, reason, where) => {
+// Whether a spelling is one the player file gives under another language, which the entry's comment marks
+const languageSpelling = (json, name) => {
+	const [roster, ...others] = rosterNames(json);
+	return others.some((other) => appFold(other) === appFold(name) && appFold(other) !== appFold(roster));
+};
+const suggest = (key, value, book, reason, where, json = null) => {
 	const id = `${key}\n${value}`;
-	const suggestion = suggestions.get(id) ?? { key, value, books: new Set(), reasons: new Set(), where: new Set() };
+	const suggestion = suggestions.get(id) ?? { key, value, books: new Set(), reasons: new Set(), where: new Set(), lang: false };
 	suggestion.books.add(book);
 	suggestion.reasons.add(reason);
 	suggestion.where.add(where);
+	if (languageSpelling(json, value)) suggestion.lang = true;
 	suggestions.set(id, suggestion);
 };
 const archiveFix = (helper, roster, value) => {
@@ -1105,8 +1111,8 @@ await guard('today\'s names', () => {
 				for (const candidate of miss.candidates) {
 					if (archiveOnly) {
 						const [key, value] = archiveFix(result.helperName, result.roster, candidate.name);
-						suggest(key, value, miss.key, candidate.reason, 'the archive matcher, today\'s lists');
-					} else suggest(result.roster, candidate.name, miss.key, candidate.reason, 'the app\'s matcher, today\'s lists');
+						suggest(key, value, miss.key, candidate.reason, 'the archive matcher, today\'s lists', result.json);
+					} else suggest(result.roster, candidate.name, miss.key, candidate.reason, 'the app\'s matcher, today\'s lists', result.json);
 				}
 			}
 			if (!archiveOnly && names) warn(`${result.roster} finds no ${keys} price; ${quoteList(names.split(' | '))} may be him`);
@@ -1209,7 +1215,7 @@ await guard('snapshot names', () => {
 		const reason = [...entry.candidates.values()][0]?.reason ?? '';
 		say(`- ${entry.result.roster} (${team}): ${group.map((item) => item.key).join(' ')} ${group.length > 1 ? 'write' : 'writes'} ${spelled([...entry.candidates.keys()])} in ${count}, ${when}; ${reason}`);
 		for (const item of group) {
-			for (const [name, seen] of item.candidates) suggest(item.result.roster, name, item.key, seen.reason, `the app's matcher, ${plural(item.slots.length, 'snapshot slot')}`);
+			for (const [name, seen] of item.candidates) suggest(item.result.roster, name, item.key, seen.reason, `the app's matcher, ${plural(item.slots.length, 'snapshot slot')}`, item.result.json);
 		}
 	}
 	if (appMisses.length) warn(`${plural(new Set(appMisses.map((entry) => entry.result.id)).size, 'player')} missed a book's price in the snapshots where it lists a similar name (Names, snapshots)`);
@@ -1227,7 +1233,7 @@ await guard('snapshot names', () => {
 		for (const item of group) {
 			for (const [name, seen] of item.candidates) {
 				const [key, value] = archiveFix(item.result.helperName, item.result.roster, name);
-				suggest(key, value, item.key, seen.reason, `the archive matcher, ${plural(item.slots.length, 'snapshot slot')}`);
+				suggest(key, value, item.key, seen.reason, `the archive matcher, ${plural(item.slots.length, 'snapshot slot')}`, item.result.json);
 			}
 		}
 	}
@@ -1253,9 +1259,10 @@ else {
 	const byKey = Map.groupBy([...suggestions.values()], (suggestion) => suggestion.key);
 	for (const [key, list] of [...byKey].sort(([a], [b]) => a.localeCompare(b, 'en', { sensitivity: 'base' }))) {
 		for (const suggestion of list) {
-			const comment = BOOKS.filter((book) => suggestion.books.has(book)).join(' ');
-			say(`oddsNameMap.set(${JSON.stringify(suggestion.key)}, ${JSON.stringify(suggestion.value)}); // ${comment}`);
-			say(`    seen: ${[...suggestion.where].join('; ')}; ${[...suggestion.reasons].join('; ')}`);
+			// The checkout's own title for each book, or the pulled list's where the checkout no longer has the book
+			const comment = BOOKS.filter((book) => suggestion.books.has(book)).map((book) => app?.titles?.[book] ?? BOOK_INFO[book]?.title ?? book).join(' ');
+			say(`oddsNameMap.set(${JSON.stringify(suggestion.key)}, ${JSON.stringify(suggestion.value)}); // ${comment}${suggestion.lang ? ' (lang)' : ''}`);
+			say(`    seen: ${[...suggestion.where].join('; ')}; ${[...suggestion.reasons].join('; ')}${suggestion.lang ? '; the spelling is one of the player file\'s other-language names' : ''}`);
 		}
 		if (map.has(key)) say(`    "${key}" is already a key, mapped to "${map.get(key)}", and one key holds one spelling`);
 		else if (list.length > 1) say(`    the books spell "${key}" ${list.length} ways, and one key holds one spelling`);
