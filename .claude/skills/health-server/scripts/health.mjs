@@ -18,6 +18,7 @@ import {
 import { homedir, tmpdir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { locate, validUpdate } from './folders.mjs';
+import { alsoMask, escapeRegExp, maskHosts } from './mask.mjs';
 
 // --- Rules mirrored from the code they describe -------------------------------------------------
 
@@ -40,6 +41,7 @@ const DUE_SLACK = 5 * 60 * 1000; // a run due longer ago than this, plus one cro
 const LATE_FAIL = 30 * 60 * 1000; // overdue by more than this counts as failing
 const GAP_LIMIT = 75 * 60 * 1000; // a longer gap between runs inside the run window is a missed hourly run
 const CRON_GAP_LIMIT = 15 * 60 * 1000; // a longer silence in cron mail means cron itself didn't fire
+const CURL_CURRENT = 2 * 60 * 1000; // with no access log to go by, a curl error this recent is the latest call's
 const FLAG_HISTORY = 48 * HOUR; // older history is listed but not flagged
 const TAIL_BYTES = 4 * 1024 * 1024; // how much of each log is read
 const BIG_FILE = 1e9;
@@ -100,10 +102,10 @@ const sizeOf = (bytes) => {
 	if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(bytes >= 1e7 ? 0 : 1)} MB`;
 	return `${Math.ceil(bytes / 1e3)} KB`;
 };
-// Hosts stay out of the report, the way the docs leave them out; the path still says which feed it was
-const maskHosts = (text) => text.replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^/\s"'`<>]+/gi, '$1<host>');
-// One key per kind of message: no hosts, no query strings, no long ids or timestamps
-const normalize = (text) => maskHosts(text).replace(/\?[^\s"')]*/g, '').replace(/\d{5,}/g, '<n>').replace(/\s+/g, ' ').trim();
+// One key per kind of message: no hosts, no query strings, no long ids or timestamps, and no count of
+// milliseconds or bytes, which differs from one failure to the next of the same kind
+const normalize = (text) => maskHosts(text).replace(/\?[^\s"')]*/g, '').replace(/\d{5,}/g, '<n>')
+	.replace(/\b\d+(?= ?(?:ms|milliseconds|bytes)\b)/g, '<n>').replace(/\s+/g, ' ').trim();
 const median = (values) => (values.length ? [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] : null);
 
 // The last `bytes` of a file, starting at a line boundary
@@ -231,6 +233,8 @@ const {
 	processes, cronJobs, webServerRunning, httpdConf, serverLogs, accessLogs,
 	job, updateDir, updateHow, updateOthers, lib, liveDir,
 } = locate({ repoRoot, update: options.update, lib: options.lib });
+// curl can name the host it calls in a form the general masks miss, so the cron lines' own hosts are masked by name
+for (const host of new Set(cronJobs.flatMap((cronJob) => cronJob.hosts))) alsoMask(host);
 const dataDir = liveDir ? join(liveDir, 'data') : null;
 
 // The books the cron fetches: the book list beside the scraping library it loads, every book that isn't off. A
@@ -242,6 +246,8 @@ const bookListOk = Array.isArray(bookList) && bookList.every((book) => /^bet\d+$
 const BOOKS = bookListOk ? bookList.filter((book) => book.mode !== 'off').map((book) => book.key) : [];
 const SNAPSHOT_FILES = [...BOOKS.map((book) => `${book}.json`), 'helper.json'];
 const logPath = expand(options.log) ?? job?.log ?? null;
+// Cron lines that append to the same log: their runs can't be told apart there
+const logSharers = logPath ? cronJobs.filter((other) => other !== job && other.log === logPath) : [];
 
 // Fatal errors never reach the cron log when PHP doesn't display them; they go to PHP's own log
 const phpIni = processes.map((line) => /php(?:-cgi|-fpm)\S*\s.*?-c\s+(.+?\.ini)(?=\s|$)/.exec(line)?.[1]).find(Boolean) ?? null;
@@ -320,7 +326,11 @@ for (const line of (logTail?.text ?? '').split(/\r?\n/)) {
 		continue;
 	}
 	const [, year, month, day, hour, minute, half, message] = match;
-	const time = zonedTime(Number(year), Number(month), Number(day), (Number(hour) % 12) + (half === 'PM' ? 12 : 0), Number(minute), 0, ET);
+	let time = zonedTime(Number(year), Number(month), Number(day), (Number(hour) % 12) + (half === 'PM' ? 12 : 0), Number(minute), 0, ET);
+	// The log stamps wall-clock time with no zone, so the hour a clock change repeats names two instants. The lines
+	// are in order: a time in that hour that isn't after the line before it belongs to the second pass
+	const secondPass = new Date(time.getTime() + HOUR);
+	if (runs.length && time <= runs.at(-1).time && etStamp(secondPass) === etStamp(time)) time = secondPass;
 	// A run ends on a snapshot path, a "Complete" line or a step's "written to" line; anything else is a step's error
 	const ok = SNAPSHOT_PATH.test(message) || /^Complete\b/.test(message) || /\b(?:has|have) been (?:merged and )?written to /.test(message);
 	/*
@@ -347,6 +357,7 @@ guard('cron', () => {
 		const last = runs.at(-1);
 		const lastOk = runs.findLast((entry) => entry.ok);
 		say(`Cron log: ${sizeOf(logTail.size)}, ${plural(runs.length, 'run')}${logTail.partial ? ' in its last 4 MB' : ''}${runs.length ? `, from ${etStamp(runs[0].time)}` : ''}`);
+		if (logSharers.length) say(`    ${plural(logSharers.length, 'other cron line appends', 'other cron lines append')} to this log, so its runs and failures are every line's together`);
 		const outcome = (entry) => (entry.pastSchedule ? 'ok, no games that day; it had the schedule, then' : entry.ok ? 'ok' : 'failed');
 		say(`Last run: ${last ? `${at(last.time)}, ${outcome(last)}: ${clip(maskHosts(last.message), 120)}` : 'none'}`);
 		say(`Last success: ${lastOk ? at(lastOk.time) : 'none in the log'}`);
@@ -374,11 +385,12 @@ guard('cron', () => {
 			}
 		}
 
-		// Two runs in one minute means two calls got past the gate together, which nothing guards against
+		// Two runs in one minute means two calls got past the gate together, which nothing guards against. Lines that
+		// share a log run in step, each on its own folder, so there the same minute says nothing
 		const minutes = new Map();
 		for (const entry of runs.filter((item) => item.time >= windowStart)) minutes.set(entry.time.getTime(), (minutes.get(entry.time.getTime()) ?? 0) + 1);
 		const doubled = [...minutes].filter(([, count]) => count > 1).map(([time]) => new Date(time));
-		if (doubled.length) {
+		if (doubled.length && !logSharers.length) {
 			say(`Minutes with two or more runs: ${few(doubled.map(etStamp), 5)}`);
 			if (doubled.some((time) => time >= flagSince)) warn(`Two cron runs landed in the same minute, at ${few(doubled.filter((time) => time >= flagSince).map(etStamp), 3)}; they can overwrite each other's files`);
 		}
@@ -490,24 +502,27 @@ guard('cron', () => {
 		}
 		messages.sort((a, b) => a.time - b.time);
 		say(`Cron mail: ${sizeOf(mail?.size ?? 0)}, ${plural(messages.length, 'message')}${mail?.partial ? ' in its last 4 MB' : ''}${messages.length ? `, back to ${etStamp(messages[0].time)}` : ''}`);
-		const typical = median(messages.slice(1).map((message, index) => message.time - messages[index].time));
-		if (typical !== null && typical <= 90 * 1000 && messages.at(-1).time >= dayAgo) say('Cron mail still arrives on every call, so the spool keeps growing; curl -sS in the cron line stops that');
+		// Mail on every call is the progress meter, which holds no error. A run of failed calls mails every minute
+		// too, and curl -sS doesn't stop that
+		const meter = messages.filter((message) => !message.errors.length && message.time >= dayAgo);
+		const typical = median(meter.slice(1).map((message, index) => message.time - meter[index].time));
+		if (meter.length >= 5 && typical <= 90 * 1000) say('Cron mail still arrives on every call, so the spool keeps growing; curl -sS in the cron line stops that');
 
 		const curlErrors = messages.flatMap((message) => message.errors.map((text) => ({ time: message.time, text })));
 		const recentCurl = curlErrors.filter((error) => error.time >= dayAgo);
 		say(`curl errors: ${recentCurl.length} in the last 24 h, ${curlErrors.length} in the mail read`);
 		for (const group of groupBy(curlErrors, (error) => normalize(error.text)).slice(0, 5)) say(`    ${group.count} × ${clip(group.key, 120)}, last ${etStamp(group.last)}`);
-		// A failed call never reaches the access log, so the failure is current until a call gets through
+		// A failed call never reaches the access log, so the failure is current until a call gets through. With no
+		// calls on record to say one did, only an error as recent as the last call or two counts as current
 		const lastError = curlErrors.at(-1);
-		if (lastError && (!calls.length || lastError.time > calls.at(-1))) fail(`The latest cron call failed in curl: ${clip(normalize(lastError.text), 120)}`);
+		if (lastError && (calls.length ? lastError.time > calls.at(-1) : now - lastError.time <= CURL_CURRENT)) fail(`The latest cron call failed in curl: ${clip(normalize(lastError.text), 120)}`);
 		else if (recentCurl.length) warn(`curl failed ${plural(recentCurl.length, 'time')} in the last 24 h, the latest ${at(recentCurl.at(-1).time)}`);
 	}
 
 	// PHP's own log, filtered to entries about the live and update folders
 	say('');
 	// A folder path counts only as a whole path, not as the tail of a longer one
-	const escapePattern = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	const folderPattern = (dirs) => new RegExp(`(?<![\\w.~-])(?:${[...new Set(dirs.flatMap((dir) => [dir, realOr(dir)]))].map(escapePattern).join('|')})/`, 'g');
+	const folderPattern = (dirs) => new RegExp(`(?<![\\w.~-])(?:${[...new Set(dirs.flatMap((dir) => [dir, realOr(dir)]))].map(escapeRegExp).join('|')})/`, 'g');
 	const folders = [
 		...(updateDir && isFile(join(updateDir, 'update.php')) ? [{ pattern: folderPattern([updateDir]), label: '<update>/' }] : []),
 		...(liveDir && isFile(join(liveDir, 'fetch_lib.php')) ? [{ pattern: folderPattern([liveDir]), label: '<live>/' }] : []),
@@ -544,14 +559,14 @@ guard('cron', () => {
 		}).filter((entry) => entry.time >= windowStart);
 		const isFatal = (entry) => /PHP (?:Fatal|Parse) error/.test(entry.text);
 		say(`PHP errors from the live and update folders, last ${options.days} days:${ours.length ? '' : ' none'}`);
-		for (const group of groupBy(ours, (entry) => shorten(normalize(entry.text))).slice(0, 8)) {
+		for (const group of groupBy(ours, (entry) => normalize(shorten(entry.text))).slice(0, 8)) {
 			say(`    ${group.count} × ${clip(group.key, 130)}, ${etStamp(group.first)} to ${etStamp(group.last)}`);
 		}
 		if (tail?.partial && entries[0]) say(`    (the last 4 MB of the log, back to ${entries[0].stamp.slice(0, 3).join('-')})`);
 		const fatals = ours.filter(isFatal);
 		const latestFatal = fatals.at(-1);
-		if (latestFatal && latestFatal.time >= dayAgo) fail(`PHP logged ${plural(fatals.filter((entry) => entry.time >= dayAgo).length, 'fatal error')} from the live or update folder in the last 24 h, the latest ${at(latestFatal.time)}: ${clip(shorten(normalize(latestFatal.text)), 120)}`);
-		else if (latestFatal && latestFatal.time >= flagSince) warn(`PHP logged a fatal error from the live or update folder ${at(latestFatal.time)}: ${clip(shorten(normalize(latestFatal.text)), 120)}`);
+		if (latestFatal && latestFatal.time >= dayAgo) fail(`PHP logged ${plural(fatals.filter((entry) => entry.time >= dayAgo).length, 'fatal error')} from the live or update folder in the last 24 h, the latest ${at(latestFatal.time)}: ${clip(normalize(shorten(latestFatal.text)), 120)}`);
+		else if (latestFatal && latestFatal.time >= flagSince) warn(`PHP logged a fatal error from the live or update folder ${at(latestFatal.time)}: ${clip(normalize(shorten(latestFatal.text)), 120)}`);
 		const recentWarnings = ours.filter((entry) => !isFatal(entry) && entry.time >= dayAgo);
 		if (recentWarnings.length) warn(`PHP logged ${plural(recentWarnings.length, 'warning')} from the live or update folder in the last 24 h; see Cron`);
 	}
@@ -659,6 +674,12 @@ guard('data', () => {
 		const startAfter = todays.find((time) => time >= lastRunDate);
 		due = new Date(Math.min(lastRunDate.getTime() + (retry ? RETRY_PERIOD : UPDATE_PERIOD), startAfter ? startAfter.getTime() + UPDATE_BUFFER : Infinity));
 		dueNote = retry ? 'retrying every 5 min' : 'hourly, or right after a game starts';
+		// Rule a ends the day's runs one buffer ahead of the last start. Cron calls on the minute, so a run never
+		// comes when the first call at or after its due time falls that late
+		if (Math.ceil(due / 60000) * 60000 >= todays.at(-1) - UPDATE_BUFFER) {
+			due = null;
+			dueNote = 'the next would come due after the cron stops for the day\'s last start';
+		}
 	}
 	if (due && now - due - 60 * 1000 > DUE_SLACK) {
 		say(`Next run: overdue, due ${clockOrStamp(due)}, ${span(now - due)} ago (${dueNote})`);
