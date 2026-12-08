@@ -23,7 +23,7 @@ It may change `oddsNameMap` in `src/dataProcessor.ts`, and the book parsers in `
 
 A pull makes a few dozen requests to the books and the comparison pages, the same ones the cron makes every hour. Pull once per run, and re-check that pull with `--no-pull`.
 
-The repo is public. Keep hosts and server paths out of everything tracked. Comments state the rule, not the case that prompted it, so no book key, date or game. The one exception is a name-map line, which ends with the books that use its spelling, as bet keys (`// bet2 bet4`), never as book names (the commit skill, step 3).
+The repo is public. Keep hosts and server paths out of everything tracked. Comments state the rule, not the case that prompted it, so no book key, date or game. The one exception is a name-map line, which ends with the books that use its spelling by name, as the book list titles them (`// FanDuel BetRivers`), never as bet keys (the commit skill, step 3).
 
 ## 1. Run the check
 
@@ -80,7 +80,7 @@ It opens with a verdict and an **Attention** list:
 - **The archive replays'** (`oddsNameCandidates`): the pick-list name, then the map read both ways. These replays read every snapshot when the correlation table is generated and when the strategy audit runs. A miss here drops that book from both, even for a player the site finds.
 - **Missing from one book while two others had him**, with nothing like his name there. Usually the book didn't list him, but a spelling too far off to spot ends up here too.
 
-**Suggested entries.** One `oddsNameMap.set` line per lead, keyed the way its matcher looks names up, with the books as bet keys. Leads come from spelling likeness, so they include namesakes.
+**Suggested entries.** One `oddsNameMap.set` line per lead, keyed the way its matcher looks names up, with the books by name, and `(lang)` after them when the spelling is one of the player file's other-language names. Leads come from spelling likeness, so they include namesakes.
 
 ## 3. Confirm before changing anything
 
@@ -98,7 +98,7 @@ A namesake isn't a fix. Leave it, and say so in the report.
 ### Names: `oddsNameMap` in `src/dataProcessor.ts`
 
 - Add one entry per confirmed lead, as the report suggests. Copy the spelling exactly from the report or the book's file, including curly apostrophes and accents.
-- Keep the list in alphabetical order of key, ignoring case, and end the line with the books that use the spelling: `// bet2 bet4`.
+- Keep the list in alphabetical order of key, ignoring case, and end the line with the books that use the spelling, by name in book-list order: `// FanDuel BetRivers`. `(lang)` after them marks a spelling found among the player's other-language names in the data, and the suggested line carries it where it applies.
 - The key is normally the roster name (`firstName.default` and `lastName.default` from the player file), which `compilePlayerList` starts from.
 - Every book in comparison mode takes its names from the comparison pages, so one spelling there misses in all of them at once. One entry covers them all; list each of them in its comment.
 - For a miss only the archive replays have, the report keys the entry so the archive lookup reaches the book's spelling:
