@@ -142,7 +142,11 @@ stopped answering.
 Player files are refreshed only when missing or when the player has changed
 teams, so their season stats go stale over a season unless the player is traded;
 current games and goals come from the pick-list feed instead. An override table
-covers pick-list entries that arrive with a missing or wrong player id.
+covers pick-list entries that arrive with a missing or wrong player id, and a
+player search by name and team fills in a missing one the table doesn't cover.
+The pick-list feed sends 0 or an id of some other kind when it has no player id
+for a player, and both count as missing: player ids are seven digits, and the
+player feed has no file for any other id, so fetching one would stop the run.
 
 The books price players by name alone, so the rosters give the page each name's
 team, which lets the player table show every player on today's teams that the
