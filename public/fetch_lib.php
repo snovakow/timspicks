@@ -454,8 +454,8 @@ function playerFileCurrent(string $local_file, string $team)
 
 /* Manual player ids for pick-list entries with a missing or wrong id, keyed by the full name in the pick-list feed */
 const PLAYER_ID_OVERRIDES = [
-	'Oskar Back' => 8480840, // The pick-list feed sends id 0
-	'Viggo Bjorck' => 8486025, // The pick-list feed sends id 0
+	'Oskar Back' => 8480840, // The pick-list feed sends no player id
+	'Viggo Bjorck' => 8486025, // The pick-list feed sends no player id
 ];
 
 /* Lowercase ASCII without punctuation, so "Oskar Bäck" matches "Oskar Back" and "J.T. Miller" matches "JT Miller" */
@@ -524,9 +524,13 @@ function resolvePlayerId(CurlHandle $ch, string $firstName, string $lastName, st
 }
 
 /* Player id for a pick-list player: the manual override, else the feed's id, else the player search (0 if none),
-   with a note whenever the id didn't come straight from the feed */
-function nhlPlayerId(CurlHandle $ch, string $firstName, string $lastName, string $team, int $helperId)
+   with a note when the player search runs or when the feed has an id of its own for an overridden player */
+function nhlPlayerId(CurlHandle $ch, string $firstName, string $lastName, string $team, int $feedId)
 {
+	// Player ids are seven digits. The feed sends 0 or an id of some other kind when it has no player id for a
+	// player, and both count as missing: an override takes over without a note, and without one the player
+	// search runs, since the player file fetch would fail on any other id and stop the picks
+	$helperId = $feedId >= 1000000 && $feedId <= 9999999 ? $feedId : 0;
 	$overrideId = PLAYER_ID_OVERRIDES["$firstName $lastName"] ?? 0;
 	if ($overrideId) {
 		if (!$helperId) return ['id' => $overrideId, 'note' => null];
@@ -536,7 +540,8 @@ function nhlPlayerId(CurlHandle $ch, string $firstName, string $lastName, string
 	if ($helperId) return ['id' => $helperId, 'note' => null];
 
 	$resolved = resolvePlayerId($ch, $firstName, $lastName, $team);
-	$note = $resolved['id'] ? "resolved missing player id to {$resolved['id']} ({$resolved['detail']})" : "missing player id, {$resolved['detail']}";
+	$missing = $feedId ? "pick-list feed id $feedId isn't a player id" : 'missing player id';
+	$note = $resolved['id'] ? "$missing, resolved to {$resolved['id']} ({$resolved['detail']})" : "$missing, {$resolved['detail']}";
 	return ['id' => $resolved['id'], 'note' => $note];
 }
 
