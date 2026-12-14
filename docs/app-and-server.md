@@ -222,6 +222,15 @@ book that needed it. The run still completes, so it waits the full period like
 any other, even inside the game window. The pick list, the schedule and the book
 list still stop the run, as does a book file that can't be written.
 
+A book that comes back with no odds at all, without failing, gets its earlier
+prices back the same way, with a warning that says when they're from, but only
+while another book in the same run priced players. The books take a game's
+players down at puck drop, but not every game while the others still price
+them, so an empty book then means its source has gone quiet for a while, such as
+a comparison page that stops showing that book's prices. A book with nothing
+earlier that day, such as one that hasn't posted its player markets yet, stays
+empty without a warning.
+
 A debug switch can dump each raw upstream response next to the parsed one. Cron
 never enables it and the service hard-codes it off; leaving it on in a deploy is
 one of the release gates.
@@ -257,8 +266,8 @@ A book that comes back completely empty doesn't replace a copy the folder alread
 holds. Without that, a feed that drops its market partway through the day would
 wipe the last prices the slot captured. The kept file is older than the rest of
 its folder, which is the trace that it happened. A snapshot copy also keeps each
-book file's own time, so prices a failed book kept from an earlier run show their
-real age in the folder too.
+book file's own time, so prices a book kept from an earlier run, failed or empty,
+show their real age in the folder too.
 
 Prices filled in after the fact, from closing lines, look like any other book file,
 so a folder that holds some marks them in its backfill file, by book. A closing
