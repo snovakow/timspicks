@@ -708,6 +708,13 @@ function withoutAddresses(string $error, string $title)
 // The time a book file was written, when that was today (ET) and it holds prices; null otherwise
 function earlierPricesToday(string $local_file)
 {
+	return pricesToday($local_file)['time'] ?? null;
+}
+
+/* A book file's prices, as written, with its time stamp and that time on the ET clock; null for a file that's
+   missing, empty or from an earlier day (ET), since another day's file holds another day's games */
+function pricesToday(string $local_file)
+{
 	clearstatcache(true, $local_file);
 	$mtime = @filemtime($local_file);
 	if ($mtime === false) return null;
@@ -715,10 +722,45 @@ function earlierPricesToday(string $local_file)
 	$timezone = new DateTimeZone('America/New_York');
 	if ($mtime < (new DateTime('today midnight', $timezone))->getTimestamp()) return null;
 
-	$prices = json_decode((string)file_get_contents($local_file), true);
+	$json = @file_get_contents($local_file);
+	$prices = json_decode((string)$json, true);
 	if (!is_array($prices) || count($prices) === 0) return null;
 
-	return (new DateTime('@' . $mtime))->setTimezone($timezone)->format('g:i A');
+	return ['json' => $json, 'mtime' => $mtime, 'time' => (new DateTime('@' . $mtime))->setTimezone($timezone)->format('g:i A')];
+}
+
+/*
+	A book that comes back with no odds, without failing, while another book priced players in the same run has
+	lost its market or its page for a while: the books take a game's players down at puck drop, but not every game
+	while the other books still price them. So the prices it gave earlier the same day go back in its file, with
+	their own time, as a failed book's stay in place, and the page and the next snapshot keep them, with a warning.
+	A book with nothing earlier that day, such as one that hasn't posted its player markets yet, stays empty
+	without one. $earlier holds each book's file as it was before the run, since an empty reply has replaced it.
+*/
+function keptWhenEmpty(array $active, array $outputs, array $fetched, array $earlier, string $basePath)
+{
+	$counts = [];
+	foreach ($active as $book) {
+		$key = $book['key'];
+		$prices = $fetched[$key] ? json_decode((string)@file_get_contents("$basePath/$key.json"), true) : null;
+		$counts[$key] = is_array($prices) ? count($prices) : null;
+	}
+
+	foreach ($active as $index => $book) {
+		$key = $book['key'];
+		if ($counts[$key] !== 0 || $earlier[$key] === null) continue;
+		$others = array_filter($counts, fn($count, $other) => $other !== $key && $count > 0, ARRAY_FILTER_USE_BOTH);
+		if (!$others) continue;
+
+		$local_file = "$basePath/$key.json";
+		if (file_put_contents($local_file, $earlier[$key]['json'], LOCK_EX) === false || !touch($local_file, $earlier[$key]['mtime'])) {
+			$outputs[$index]['error'] = 'Error saving local JSON file: ' . $local_file;
+			continue;
+		}
+		$outputs[$index]['warning'][] = "{$book['title']}: kept odds from {$earlier[$key]['time']}: none listed since";
+		$outputs[$index]['content'] = "Kept odds from {$earlier[$key]['time']}";
+	}
+	return $outputs;
 }
 
 /*
@@ -764,9 +806,10 @@ function sportsbooks()
 
 /*
 	Every book the list doesn't turn off, in its order, one step output each. A book that fails is a warning
-	(withoutFailedBook), so only an unreadable list, or a file that can't be written, stops the run. The
-	comparison books share one pass over the comparison pages. $books stands in for the list, for a check
-	that pulls the books through other modes.
+	(withoutFailedBook), so only an unreadable list, or a file that can't be written, stops the run, and a book
+	that comes back empty while another has odds keeps its earlier prices (keptWhenEmpty). The comparison books
+	share one pass over the comparison pages. $books stands in for the list, for a check that pulls the books
+	through other modes.
 */
 function updateBooks(DateTime $now, DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $savesrc = false, ?array $books = null)
 {
@@ -777,6 +820,10 @@ function updateBooks(DateTime $now, DateTime $endOfDay, CurlHandle $ch, string $
 	}
 	$active = array_values(array_filter($books, fn($book) => $book['mode'] !== 'off'));
 
+	// Read before any book is fetched, since a fetch writes its file
+	$earlier = [];
+	foreach ($active as $book) $earlier[$book['key']] = pricesToday("$basePath/{$book['key']}.json");
+
 	$compared = array_values(array_filter($active, fn($book) => $book['mode'] === 'comparison'));
 	try {
 		$comparison = $compared ? fetchComparison($now, $compared, $basePath, $savesrc) : [];
@@ -786,6 +833,8 @@ function updateBooks(DateTime $now, DateTime $endOfDay, CurlHandle $ch, string $
 	}
 
 	$outputs = [];
+	// The books fetched without an error or a throw, whose files hold what their sources list now
+	$fetched = [];
 	foreach ($active as $book) {
 		$key = $book['key'];
 		$fetch = $book['mode'] === 'comparison'
@@ -795,11 +844,16 @@ function updateBooks(DateTime $now, DateTime $endOfDay, CurlHandle $ch, string $
 				if ($fetcher === null) return ['title' => null, 'content' => null, 'error' => "$key has no fetcher for its own site, so it can only run in comparison mode"];
 				return $fetcher($endOfDay, $ch, $basePath, $savesrc);
 			};
-		$output = withoutFailedBook($book['title'], "$basePath/$key.json", $fetch);
+		$fetched[$key] = false;
+		$output = withoutFailedBook($book['title'], "$basePath/$key.json", function () use ($fetch, $key, &$fetched) {
+			$result = $fetch();
+			$fetched[$key] = $result['error'] === null;
+			return $result;
+		});
 		$output['title'] = $book['title'];
 		$outputs[] = $output;
 	}
-	return $outputs;
+	return keptWhenEmpty($active, $outputs, $fetched, $earlier, $basePath);
 }
 
 /* DraftKings */
