@@ -2,6 +2,10 @@
 
 Version Release Notes
 
+## 1.0.6 - 2026-12-14
+
+- App improvement
+
 ## 1.0.5 - 2026-12-09
 
 - Bug fix
