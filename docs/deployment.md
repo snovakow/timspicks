@@ -99,7 +99,7 @@ Copying the build output wholesale rolls back the live data, the archive with it
 The deploy's own build comes from the committed files alone, which don't include
 any of them.
 
-## Changing a book's mode
+## Changing the book list
 
 The book list sets each book's mode: `direct` for its own site, `comparison` for
 the odds-comparison pages, `off` for neither. Switching a book between `direct`
@@ -110,6 +110,21 @@ from the list, so that one goes through the full flow above. Edit the list in th
 checkout and bring it to `main` like any other change, never the live copy alone:
 a deploy copies `main`'s list, so a change made anywhere else is undone by the
 next one.
+
+The page reads each book it shows from the book's file at the top of the live
+data folder, and the scraper writes that file only on its first run after the
+deploy, which lands the front end first. Until then a book without a file there
+stops the page from loading at all, and a file left from before a book was turned
+off passes for today's prices. So before a deploy that adds a book or turns one
+back on, put an empty list in its file; the next run fills it.
+
+A book's key names its files, at the top of the data folder and in every
+snapshot folder, and its marks in `backfill.json`. Renaming a key means renaming
+all of those in the live data folder as soon as the deploy lands, since the page
+live until then reads the old names. A snapshot file left under an old name
+takes that book out of its day in the Calendar and in every analysis of the
+archive, and a mark left under one lets a backfilled price pass for a captured
+one.
 
 ## Before the merge
 

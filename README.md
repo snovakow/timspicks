@@ -10,7 +10,7 @@ App to help make Tim Hortons Hockey Challenge picks in the Tims app. The Tim Hor
   and where each book's prices come from, what lands on disk, the update
   cadence, the archive, and how a change reaches the live site
 - [Deploying](docs/deployment.md) — the daily merge, build and copy routine,
-  changing a book's mode, the checks before a merge, and what changes at each
+  changing the book list, the checks before a merge, and what changes at each
   end of a season
 - [The archive and the correlation lifts](docs/archive-and-correlation.md) — how
   the archive grows and is checked, how the fitted correlation lifts are
