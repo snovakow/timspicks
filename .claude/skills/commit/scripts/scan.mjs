@@ -329,8 +329,8 @@ const NOT_CODE = [
 	/^Version [X\d]/,
 	/^\/[a-z-]+$/,
 	/\.md$/,
-	// Step 3 requires these as the app's own words for the books, so they belong in prose.
-	/^bet\d+(?:[–-]bet\d+)?$/,
+	// Step 3 requires the books' keys as the app's own words for them, so they belong in prose.
+	/^bet[A-Za-z0-9]+$/,
 	/^[A-Z][a-z]+\/[A-Z][A-Za-z_]+$/,
 	/^(?:data|players)\/[A-Za-z0-9_<>.…\s-]*$/,
 	/^[a-z][a-z0-9]*(?:\.\.[a-z0-9]+)?\.json$/,
