@@ -1,7 +1,8 @@
 [
-	{ "key": "bet1", "title": "DraftKings", "mode": "comparison", "comparison": { "slug": "draft-kings", "region": "CA-ON" } },
-	{ "key": "bet2", "title": "FanDuel", "mode": "direct", "comparison": { "slug": "fanduel", "region": "CA-ON" } },
-	{ "key": "bet3", "title": "BetMGM", "mode": "direct", "comparison": { "slug": "betmgm", "region": "CA-ON" } },
-	{ "key": "bet4", "title": "BetRivers", "mode": "direct", "comparison": { "slug": "betrivers", "region": "US-NJ" } },
-	{ "key": "bet5", "title": "bet365", "mode": "comparison", "comparison": { "slug": "bet365", "region": "CA-ON" } }
+	{ "key": "betDraftKings", "title": "DraftKings", "mode": "comparison", "comparison": { "slug": "draft-kings", "region": "CA-ON" } },
+	{ "key": "betFanDuel", "title": "FanDuel", "mode": "direct", "comparison": { "slug": "fanduel", "region": "CA-ON" } },
+	{ "key": "betMGM", "title": "BetMGM", "mode": "direct", "comparison": { "slug": "betmgm", "region": "CA-ON" } },
+	{ "key": "betRivers", "title": "BetRivers", "mode": "direct", "comparison": { "slug": "betrivers", "region": "US-NJ" } },
+	{ "key": "bet365", "title": "bet365", "mode": "comparison", "comparison": { "slug": "bet365", "region": "CA-ON" } },
+	{ "key": "betScore", "title": "theScore", "mode": "comparison", "comparison": { "slug": "thescore", "region": "CA-ON" } }
 ]

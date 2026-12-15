@@ -283,6 +283,8 @@ const pulledAt = pull?.when ? new Date(pull.when) : statOf(join(outDir, 'games.j
 const bookList = pull?.steps?.books?.books ?? readJson(join(dirname(lib), 'sportsbooks.json'));
 const BOOK_INFO = Object.fromEntries((Array.isArray(bookList) ? bookList : []).filter((book) => book?.mode !== 'off').map((book) => [book.key, book]));
 const BOOKS = Object.keys(BOOK_INFO);
+// The book column of the tables, as wide as the longest key
+const KEY_WIDTH = Math.max('Book'.length, ...BOOKS.map((key) => key.length));
 
 // --- The app's own code, loaded from src/ the way the browser runs it ---------------------------
 
@@ -419,11 +421,11 @@ const readers = {
 		return { markets, notes };
 	},
 
-	bet1(dir) {
-		const raw = readJson(join(dir, 'src_bet1.json'));
-		if (!raw) return { error: 'src_bet1.json is missing or not JSON' };
+	betDraftKings(dir) {
+		const raw = readJson(join(dir, 'src_betDraftKings.json'));
+		if (!raw) return { error: 'src_betDraftKings.json is missing or not JSON' };
 		if (!Array.isArray(raw.markets) || !Array.isArray(raw.selections)) {
-			return { error: `src_bet1.json has no markets and selections lists (top level: ${Object.keys(raw).join(', ')})` };
+			return { error: `src_betDraftKings.json has no markets and selections lists (top level: ${Object.keys(raw).join(', ')})` };
 		}
 		const events = new Map((raw.events ?? []).map((event) => [String(event.id), event]));
 		const markets = new Map();
@@ -435,7 +437,7 @@ const readers = {
 				start: event?.startEventDate ?? null,
 				family,
 				detail: item.name && item.name !== family ? item.name : '',
-				files: ['src_bet1.json'],
+				files: ['src_betDraftKings.json'],
 			}));
 		}
 		for (const item of raw.selections) {
@@ -448,12 +450,12 @@ const readers = {
 		return { markets: [...markets.values()], notes: [] };
 	},
 
-	bet2(dir) {
-		const files = listDir(dir).filter((name) => /^src_bet2_\d+\.json$/.test(name)).sort();
+	betFanDuel(dir) {
+		const files = listDir(dir).filter((name) => /^src_betFanDuel_\d+\.json$/.test(name)).sort();
 		if (!files.length) {
-			return readJson(join(dir, 'src_bet2.json'))
+			return readJson(join(dir, 'src_betFanDuel.json'))
 				? { error: 'no event pages were saved, so the parser fetched no games', noGamePages: true }
-				: { error: 'src_bet2.json is missing or not JSON' };
+				: { error: 'src_betFanDuel.json is missing or not JSON' };
 		}
 		const markets = [];
 		const notes = [];
@@ -486,12 +488,12 @@ const readers = {
 		return { markets, notes };
 	},
 
-	bet3(dir) {
-		const files = listDir(dir).filter((name) => /^src_bet3_\d+\.json$/.test(name) && name !== 'src_bet3_0.json').sort();
+	betMGM(dir) {
+		const files = listDir(dir).filter((name) => /^src_betMGM_\d+\.json$/.test(name) && name !== 'src_betMGM_0.json').sort();
 		if (!files.length) {
-			return readJson(join(dir, 'src_bet3_0.json'))
+			return readJson(join(dir, 'src_betMGM_0.json'))
 				? { error: 'no fixture pages were saved, so the parser fetched no games', noGamePages: true }
-				: { error: 'src_bet3_0.json is missing or not JSON' };
+				: { error: 'src_betMGM_0.json is missing or not JSON' };
 		}
 		const markets = [];
 		const notes = [];
@@ -540,10 +542,10 @@ const readers = {
 		return { markets, notes };
 	},
 
-	bet4(dir) {
-		const files = listDir(dir).filter((name) => /^src_bet4_\d+\.json$/.test(name))
+	betRivers(dir) {
+		const files = listDir(dir).filter((name) => /^src_betRivers_\d+\.json$/.test(name))
 			.sort((a, b) => Number(/\d+/.exec(a)[0]) - Number(/\d+/.exec(b)[0]));
-		if (!files.length) return { error: 'no src_bet4 pages were saved' };
+		if (!files.length) return { error: 'no src_betRivers pages were saved' };
 		const groups = new Map();
 		const notes = [];
 		let extra = 0;
@@ -747,11 +749,13 @@ if (!scheduleFile) say('No schedule to read, so games can\'t be told apart.');
 else if (!games.length) say('No games on the schedule, so there are no markets to check.');
 else {
 	if (scheduleDay?.date && scheduleDay.date !== etDay(pulledAt)) warn(`The schedule is for ${scheduleDay.date}, not the pull's day; the per-game checks are off`);
-	say(`Game       Start  ${BOOKS.map((key) => key.padStart(5)).join('')}  (entries read for each game)`);
+	// Each book's column is one wider than its key, so the keys stay apart
+	const column = (key) => Math.max(5, key.length + 1);
+	say(`Game       Start  ${BOOKS.map((key) => key.padStart(column(key))).join('')}  (entries read for each game)`);
 	// A book whose raw files couldn't be read can't say which game an entry is from
 	const unreadable = (book) => !!book.readerError && book.entries.length > 0;
 	for (const game of games) {
-		const counts = BOOKS.map((key) => (unreadable(bookByKey[key]) ? '?' : String(bookByKey[key].byGame.get(game.id)?.length ?? 0)).padStart(5)).join('');
+		const counts = BOOKS.map((key) => (unreadable(bookByKey[key]) ? '?' : String(bookByKey[key].byGame.get(game.id)?.length ?? 0)).padStart(column(key))).join('');
 		say(`${game.label.padEnd(10)} ${etClock(game.start)}  ${counts}${game.started ? '  started before the pull' : ''}`);
 	}
 	for (const game of games) {
@@ -826,9 +830,9 @@ for (const book of books) {
 	if (duplicates.length) warn(`${title(book.key)} lists ${plural(duplicates.length, 'name')} more than once, and the app keeps only the last: ${few(duplicates.map(([, list]) => `${list[0].name} ${list.map((entry) => price(entry.odds)).join('/')}`), 4)}`);
 	if (book.offSchedule) {
 		const note = `${plural(book.offSchedule, 'entry', 'entries')} came from games not on today's schedule`;
-		// Only bet1's own site is read without an end-of-day cutoff
-		const noCutoff = book.key === 'bet1' && BOOK_INFO[book.key]?.mode === 'direct';
-		say(noCutoff ? `${note}; bet1's own site takes no end-of-day cutoff, so that's expected` : note);
+		// Only betDraftKings' own site is read without an end-of-day cutoff
+		const noCutoff = book.key === 'betDraftKings' && BOOK_INFO[book.key]?.mode === 'direct';
+		say(noCutoff ? `${note}; betDraftKings' own site takes no end-of-day cutoff, so that's expected` : note);
 		if (!noCutoff && games.length) warn(`${title(book.key)}: ${note}, past its end-of-day cutoff`);
 	}
 	for (const note of book.notes) say(`Note: ${note}`);
@@ -848,11 +852,11 @@ for (const book of books) {
 		byPlayer.set(key, prices);
 	}
 }
-say('Book   Entries  Lowest  Median  Highest  Against the other books');
+say(`${'Book'.padEnd(KEY_WIDTH)} Entries  Lowest  Median  Highest  Against the other books`);
 for (const book of books) {
 	const odds = book.entries.map((entry) => entry.odds);
 	if (!odds.length) {
-		say(`${book.key.padEnd(6)} ${'0'.padStart(7)}`);
+		say(`${book.key.padEnd(KEY_WIDTH)} ${'0'.padStart(7)}`);
 		continue;
 	}
 	const ratios = [];
@@ -865,7 +869,7 @@ for (const book of books) {
 	const bias = median(ratios);
 	const wide = ratios.filter((ratio) => beyond(ratio, SPREAD)).length;
 	const against = bias === null ? 'too few shared players' : `${times(bias)} median, ${wide} beyond ${times(SPREAD)}`;
-	say(`${book.key.padEnd(6)} ${String(odds.length).padStart(7)} ${price(Math.min(...odds)).padStart(7)} ${price(median(odds)).padStart(7)} ${price(Math.max(...odds)).padStart(8)}  ${against}`);
+	say(`${book.key.padEnd(KEY_WIDTH)} ${String(odds.length).padStart(7)} ${price(Math.min(...odds)).padStart(7)} ${price(median(odds)).padStart(7)} ${price(Math.max(...odds)).padStart(8)}  ${against}`);
 	const odd = odds.filter((value) => !(value > 1.01 && value < 1001));
 	if (odd.length) fail(`${title(book.key)} has ${plural(odd.length, 'price')} that aren't decimal odds (${few(odd.slice(0, 4).map(String), 4)}); the app reads every price as decimal`);
 	else if (median(odds) < 2 || median(odds) > 15) warn(`${title(book.key)}'s median price is ${price(median(odds))}, unusual for an anytime market`);
@@ -888,13 +892,13 @@ if (spreads.length) {
 section('Live files against this pull');
 if (!liveDir) say('No live folder to compare.');
 else {
-	say('Book   Live  Written            Shared  Live against the pull');
+	say(`${'Book'.padEnd(KEY_WIDTH)} Live  Written            Shared  Live against the pull`);
 	for (const book of books) {
 		const path = join(liveDir, 'data', `${book.key}.json`);
 		const stat = statOf(path);
 		const items = validItems(readJson(path));
 		if (!stat) {
-			say(`${book.key.padEnd(6)} missing`);
+			say(`${book.key.padEnd(KEY_WIDTH)} missing`);
 			warn(`The live folder has no ${book.key}.json`);
 			continue;
 		}
@@ -905,7 +909,7 @@ else {
 		const moved = ratios.filter((ratio) => beyond(ratio, MOVED)).length;
 		const written = `${etClock(stat.mtime)} (${span(now - stat.mtime)} ago)`;
 		const compare = ratios.length ? `${times(median(ratios))} median, ${moved} moved over ${Math.round((MOVED - 1) * 100)}%` : '-';
-		say(`${book.key.padEnd(6)} ${String(items.length).padStart(4)}  ${written.padEnd(18)} ${String(shared.length).padStart(6)}  ${compare}`);
+		say(`${book.key.padEnd(KEY_WIDTH)} ${String(items.length).padStart(4)}  ${written.padEnd(18)} ${String(shared.length).padStart(6)}  ${compare}`);
 		const upcoming = games.some((game) => !game.started);
 		if (!items.length && book.entries.length && upcoming) warn(`The live ${book.key}.json is empty while ${title(book.key)} lists ${book.entries.length} players; the next cron run should fill it`);
 		else if (items.length >= 10 && book.entries.length >= 10 && shared.length < Math.min(items.length, book.entries.length) / 2) {

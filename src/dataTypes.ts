@@ -1,8 +1,9 @@
-import logo1 from './sportsbook-logo/sb-logo-16-draftkings.svg';
-import logo2 from './sportsbook-logo/sb-logo-16-fanduel.svg';
-import logo3 from './sportsbook-logo/sb-logo-16-mgm.svg';
-import logo4 from './sportsbook-logo/sb-logo-16-betrivers.svg';
-import logo5 from './sportsbook-logo/bet365.svg';
+import logoDraftKings from './sportsbook-logo/sb-logo-16-draftkings.svg';
+import logoFanDuel from './sportsbook-logo/sb-logo-16-fanduel.svg';
+import logoMGM from './sportsbook-logo/sb-logo-16-mgm.svg';
+import logoRivers from './sportsbook-logo/sb-logo-16-betrivers.svg';
+import logo365 from './sportsbook-logo/bet365.svg';
+import logoScore from './sportsbook-logo/sb-logo-16-score.svg';
 
 export const AllStrategies = ['least1', 'points', 'hits'] as const;
 export type Strategy = typeof AllStrategies[number];
@@ -41,7 +42,7 @@ export const strategyTitle = (strategy: ComboPattern): string => {
 }
 
 // A book's key, which also names its odds file
-export type SportsbookKey = `bet${number}`;
+export type SportsbookKey = `bet${string}`;
 
 type BookMode = 'direct' | 'comparison' | 'off';
 // public/sportsbooks.json as the build read it (vite.config.ts): every book in display order, with its mode
@@ -71,11 +72,12 @@ export type Sportsbook = {
 };
 // Each book's logo; one without shows its title instead
 const logos: Partial<Record<SportsbookKey, string>> = {
-    bet1: logo1,
-    bet2: logo2,
-    bet3: logo3,
-    bet4: logo4,
-    bet5: logo5,
+    betDraftKings: logoDraftKings,
+    betFanDuel: logoFanDuel,
+    betMGM: logoMGM,
+    betRivers: logoRivers,
+    bet365: logo365,
+    betScore: logoScore,
 };
 export const Sportsbooks: Record<SportsbookKey, Sportsbook> = Object.fromEntries(
     shownBooks.map((book) => [book.key, { title: book.title, logo: logos[book.key] }])
