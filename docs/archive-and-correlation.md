@@ -138,13 +138,14 @@ significantly from the rest.
 
 Most book files in the slot snapshots were captured before the games. Some were
 filled in afterwards from closing lines, and the snapshot folder's
-`backfill.json` marks those books. As of 2026-10-29:
+`backfill.json` marks those books. As of 2026-12-15:
 
 | books | where |
 | --- | --- |
-| bet5 | every slot from 2026-04-09, where the archive starts, until it was first fetched with the other books |
-| bet1–bet4 | every slot on 2026-09-29 and 2026-09-30, missed while the cron was off |
-| bet3 | 2026-10-12's 1300 slot, whose capture came back empty; prices taken after the game |
+| bet365 | every slot from 2026-04-09, where the archive starts, until it was first fetched with the other books |
+| betScore | every slot from 2026-04-09 until it was fetched with the other books again; its prices fetched before then weren't kept |
+| betDraftKings, betFanDuel, betMGM, betRivers | every slot on 2026-09-29 and 2026-09-30, missed while the cron was off |
+| betMGM | 2026-10-12's 1300 slot, whose capture came back empty; prices taken after the game |
 
 The lift fit reads them like any other price. A closing price makes a player's
 expected chance sharper, and each day's teammate and opponent pairs are still
