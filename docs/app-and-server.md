@@ -137,7 +137,7 @@ stopped answering.
 | the player feed | `players/<id>.json` | one file per player |
 | the roster feed | `rosters.json` | the skaters on each of today's teams, fetched once a day per team; a reply with no skaters counts as failed |
 | the score feed | `<Y-m-d>/scores.json` | the day's season and format, and each of its games with its state and the players with a goal; see the scores step above |
-| each book | `data/bet1.json`, `bet2.json` and on | flat arrays of player names and odds |
+| each book | `data/<key>.json`, one per book | flat arrays of player names and odds |
 
 Player files are refreshed only when missing or when the player has changed
 teams, so their season stats go stale over a season unless the player is traded;
@@ -168,7 +168,8 @@ id tells apart are the exception.
 ### The books
 
 The books are kept in one list beside the scraping library. Its order is the
-order the page shows them in, and it gives each book a mode:
+order the page shows them in. It gives each book a key, such as `betFanDuel`,
+which also names its odds file, and a mode:
 
 - **direct** reads the book's own site.
 - **comparison** reads the book's prices off an odds-comparison page instead,
@@ -197,9 +198,10 @@ games for leaves the comparison books empty without a warning, as the books read
 from their own sites are; a page without today's games on any other day is a
 warning, since its layout may have changed.
 
-Read from their own sites, bet2, bet3 and bet4 take an end-of-day cutoff and drop
-markets closing after it. bet1's site takes none, so in direct mode its file can
-include tomorrow's games — worth remembering when book coverage looks uneven.
+Read from their own sites, betFanDuel, betMGM and betRivers take an end-of-day
+cutoff and drop markets closing after it. betDraftKings' site takes none, so in
+direct mode its file can include tomorrow's games — worth remembering when book
+coverage looks uneven.
 
 Coverage can also go missing without any error. A book that changes its format
 still parses, into an empty file or into prices from the wrong market, and a
@@ -242,14 +244,14 @@ data/
   games.json         today's schedule
   helper.json        today's three pick lists
   rosters.json       today's teams' skaters, for the player table
-  bet1.json ...      today's odds, one file per book the list shows
+  <key>.json         today's odds, one file per book the list shows
   process.json       run state
   days.json          the archive's index: each day with a snapshot and final scores
   <Y-m-d>/
     games.json       that day's schedule
     scores.json      that day's season and format, game states and goal scorers
     <HHmm>/
-      bet1.json ...
+      <key>.json
       helper.json
       backfill.json  the books whose prices here were filled in later, if any
 players/
