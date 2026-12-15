@@ -774,7 +774,7 @@ const BOOK_MODES = ['direct', 'comparison', 'off'];
 
 /* The books with a fetcher for their own site. A book without one can only run in comparison mode. The fetchers
    share one signature, since they're called through this table, and each ignores what its site doesn't need */
-const DIRECT_FETCHERS = ['bet1' => 'fetchBet1', 'bet2' => 'fetchBet2', 'bet3' => 'fetchBet3', 'bet4' => 'fetchBet4'];
+const DIRECT_FETCHERS = ['betDraftKings' => 'fetchBetDraftKings', 'betFanDuel' => 'fetchBetFanDuel', 'betMGM' => 'fetchBetMGM', 'betRivers' => 'fetchBetRivers'];
 
 function sportsbooks()
 {
@@ -789,7 +789,7 @@ function sportsbooks()
 	foreach ($books as $index => $book) {
 		$key = is_array($book) ? ($book['key'] ?? null) : null;
 		$where = "Book " . ($index + 1) . " in $local_file";
-		if (!is_string($key) || !preg_match('/^bet\d+$/', $key)) return ['books' => null, 'error' => "$where has no key of the form bet<n>"];
+		if (!is_string($key) || !preg_match('/^bet[A-Za-z0-9]+$/', $key)) return ['books' => null, 'error' => "$where has no key of the form bet<name>"];
 		if (isset($keys[$key])) return ['books' => null, 'error' => "$where repeats the key $key"];
 		$keys[$key] = true;
 		if (!is_string($book['title'] ?? null) || trim($book['title']) === '') return ['books' => null, 'error' => "$where ($key) has no title"];
@@ -857,13 +857,13 @@ function updateBooks(DateTime $now, DateTime $endOfDay, CurlHandle $ch, string $
 }
 
 /* DraftKings */
-function fetchBet1(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $savesrc = false)
+function fetchBetDraftKings(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $savesrc = false)
 {
 	$output = ['title' => null, 'content' => null, 'error' => null];
 	$output['title'] = 'DraftKings';
 
 	$draftkings = 'https://sportsbook-nash.draftkings.com/sites/CA-ON-SB/api/sportscontent/controldata/league/leagueSubcategory/v1/markets?isBatchable=false&templateVars=42133%2C14495&eventsQuery=%24filter%3DleagueId%20eq%20%2742133%27%20AND%20clientMetadata%2FSubcategories%2Fany%28s%3A%20s%2FId%20eq%20%2714495%27%29&marketsQuery=%24filter%3DclientMetadata%2FsubCategoryId%20eq%20%2714495%27%20AND%20tags%2Fall%28t%3A%20t%20ne%20%27SportcastBetBuilder%27%29&include=Events&entity=events';
-	$local_file = $basePath . '/bet1.json';
+	$local_file = $basePath . '/betDraftKings.json';
 
 	curl_reset($ch);
 
@@ -893,7 +893,7 @@ function fetchBet1(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 	}
 	$response = $fetched['body'];
 
-	if ($savesrc) file_put_contents($basePath . '/src_bet1.json', $response);
+	if ($savesrc) file_put_contents($basePath . '/src_betDraftKings.json', $response);
 
 	$data = json_decode($response, false);
 	if (json_last_error() !== JSON_ERROR_NONE) {
@@ -932,13 +932,13 @@ function fetchBet1(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 }
 
 /* FanDuel */
-function fetchBet2(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $savesrc = false)
+function fetchBetFanDuel(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $savesrc = false)
 {
 	$output = ['title' => null, 'content' => null, 'error' => null];
 	$output['title'] = 'FanDuel';
 
 	$fanduel = 'https://sbapi.on.sportsbook.fanduel.ca/api/content-managed-page?page=CUSTOM&customPageId=nhl&pbHorizontal=false&_ak=FhMFpcPWXMeyZxOx&timezone=America%2FNew_York';
-	$local_file = $basePath . '/bet2.json';
+	$local_file = $basePath . '/betFanDuel.json';
 
 	$headers = [
 		'accept: application/json',
@@ -973,7 +973,7 @@ function fetchBet2(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 	}
 	$response = $fetched['body'];
 
-	if ($savesrc) file_put_contents($basePath . '/src_bet2.json', $response);
+	if ($savesrc) file_put_contents($basePath . '/src_betFanDuel.json', $response);
 
 	$data = json_decode($response, false);
 	if (json_last_error() !== JSON_ERROR_NONE) {
@@ -1013,7 +1013,7 @@ function fetchBet2(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 		}
 		$response = $fetched['body'];
 
-		if ($savesrc) file_put_contents($basePath . '/src_bet2_' . $eventId . '.json', $response);
+		if ($savesrc) file_put_contents($basePath . '/src_betFanDuel_' . $eventId . '.json', $response);
 
 		$event = json_decode($response, false);
 		if (json_last_error() !== JSON_ERROR_NONE) {
@@ -1077,7 +1077,7 @@ function fetchBet2(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 	return $output;
 }
 
-/* A bet2 market's prices as decimal odds, by runner name in the market's order. A runner listed without a price
+/* A betFanDuel market's prices as decimal odds, by runner name in the market's order. A runner listed without a price
    is skipped: dividing by its missing denominator would stop the whole run */
 function fanduelPrices(object $market)
 {
@@ -1091,13 +1091,13 @@ function fanduelPrices(object $market)
 }
 
 /* BetMGM */
-function fetchBet3(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $savesrc = false)
+function fetchBetMGM(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $savesrc = false)
 {
 	$output = ['title' => null, 'content' => null, 'error' => null];
 	$output['title'] = 'BetMGM';
 
 	$remote_url = 'https://www.on.betmgm.ca/cds-api/bettingoffer/fixtures?x-bwin-accessid=MzViOTU5Y2EtNzgyMy00ZTBmLThkNDctYjRlYjgwNjMwZDQy&lang=en-us&country=CA&userCountry=CA&subdivision=CA-Ontario&fixtureTypes=Standard&state=Latest&offerMapping=Filtered&offerCategories=Gridable&fixtureCategories=Gridable,NonGridable,Other&sportIds=12&isPriceBoost=false&statisticsModes=None&skip=0&take=50&sortBy=Tags';
-	$local_file = $basePath . '/bet3.json';
+	$local_file = $basePath . '/betMGM.json';
 
 	curl_reset($ch);
 
@@ -1130,7 +1130,7 @@ function fetchBet3(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 	}
 	$response = $fetched['body'];
 
-	if ($savesrc) file_put_contents($basePath . '/src_bet3_0.json', $response);
+	if ($savesrc) file_put_contents($basePath . '/src_betMGM_0.json', $response);
 	$json_data = json_decode($response, false);
 	if (json_last_error() !== JSON_ERROR_NONE) {
 		$output['error'] = "Error decoding JSON from $remote_url: " . json_last_error_msg();
@@ -1193,7 +1193,7 @@ function fetchBet3(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 		}
 		$response = $fetched['body'];
 
-		if ($savesrc) file_put_contents($basePath . '/src_bet3_' . $id . '.json', $response);
+		if ($savesrc) file_put_contents($basePath . '/src_betMGM_' . $id . '.json', $response);
 
 		$json_data = json_decode($response, false);
 		if (json_last_error() !== JSON_ERROR_NONE) {
@@ -1249,7 +1249,7 @@ function fetchBet3(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 	if ($savesrc && isset($items)) {
 		$items = array_merge([], ...$items);
 		$json_string = json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-		file_put_contents($basePath . '/src_bet3.json', $json_string);
+		file_put_contents($basePath . '/src_betMGM.json', $json_string);
 	}
 
 	$json_string = json_encode($map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
@@ -1263,13 +1263,13 @@ function fetchBet3(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 }
 
 /* BetRivers */
-function fetchBet4(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $savesrc = false)
+function fetchBetRivers(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $savesrc = false)
 {
 	$output = ['title' => null, 'content' => null, 'error' => null];
 	$output['title'] = 'BetRivers';
 
 	$remote_url_base = 'https://on.betrivers.ca/api/service/sportsbook/offering/propcentral/offers?groupId=1000093657&marketCategory=TO_SCORE&pageSize=20&cageCode=249&t=' . time() . '&pageNr=';
-	$local_file = $basePath . '/bet4.json';
+	$local_file = $basePath . '/betRivers.json';
 
 	$remote_url = $remote_url_base . '1';
 
@@ -1281,7 +1281,7 @@ function fetchBet4(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 	$json_data = $fetched['body'];
 
 	$map = [];
-	if ($savesrc) file_put_contents($basePath . '/src_bet4_1.json', $json_data);
+	if ($savesrc) file_put_contents($basePath . '/src_betRivers_1.json', $json_data);
 
 	$data_array = json_decode($json_data, false);
 	if (json_last_error() !== JSON_ERROR_NONE) {
@@ -1327,7 +1327,7 @@ function fetchBet4(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 		}
 		$json_data = $fetched['body'];
 
-		if ($savesrc) file_put_contents($basePath . '/src_bet4_' . $i . '.json', $json_data);
+		if ($savesrc) file_put_contents($basePath . '/src_betRivers_' . $i . '.json', $json_data);
 
 		$data_array = json_decode($json_data, false);
 		if (json_last_error() !== JSON_ERROR_NONE) {
@@ -1356,7 +1356,7 @@ function fetchBet4(DateTime $endOfDay, CurlHandle $ch, string $basePath, bool $s
 	if ($savesrc && isset($items)) {
 		$items = array_merge([], ...$items);
 		$json_string = json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-		file_put_contents($basePath . '/src_bet4.json', $json_string);
+		file_put_contents($basePath . '/src_betRivers.json', $json_string);
 	}
 
 	$json_string = json_encode($map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);

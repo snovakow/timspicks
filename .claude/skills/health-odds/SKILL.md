@@ -12,7 +12,7 @@ allowed-tools: Read, Grep, Glob, Edit, Bash(node .claude/skills/health-odds/scri
 Arguments: $ARGUMENTS
 
 This skill runs in this checkout, on the machine that serves the site, like health-server. It checks two things, then fixes what it finds:
-- **Parsing.** Each book's parser in `public/fetch_lib.php` still reads the anytime goal scorer market, all of it, and nothing else: its own site's fetcher (`fetchBet1`–`fetchBet4`) for a book in direct mode, or the comparison parser (`comparisonPrices`) for one in comparison mode. The book list, `public/sportsbooks.json`, sets each book's mode. A book or a page can rename or reshape that market without any error. The parser then writes an empty or partial list, or another market's prices, and the site carries on.
+- **Parsing.** Each book's parser in `public/fetch_lib.php` still reads the anytime goal scorer market, all of it, and nothing else: its own site's fetcher (`fetchBetDraftKings`, `fetchBetFanDuel`, `fetchBetMGM`, `fetchBetRivers`) for a book in direct mode, or the comparison parser (`comparisonPrices`) for one in comparison mode. The book list, `public/sportsbooks.json`, sets each book's mode. A book or a page can rename or reshape that market without any error. The parser then writes an empty or partial list, or another market's prices, and the site carries on.
 - **Names.** Every listed player finds his price in each book that prices his game. A book that spells him differently from the roster drops out for him silently, on the site and in the archive replays.
 
 It may change `oddsNameMap` in `src/dataProcessor.ts`, and the book parsers in `public/fetch_lib.php` when a format changed. Never:
@@ -61,7 +61,7 @@ It opens with a verdict and an **Attention** list:
 - **Read** is the market the entries came from, with whatever the book states about how it settles (period, line, side), and the count per game against the prices that market holds. Expect one market per game, named as the anytime goal scorer market, settling on the whole game and on one or more goals, overtime included.
 - **Left** lists the other player scorer markets in the responses, which the parser rightly ignores: first scorer, period markets, 2+ goals, parlays. One marked "anytime-like" is either a second copy of the market or the one the parser should now be reading.
 - Entries that match no raw selection mean the parser reads something this check's reader doesn't, usually a new layout. Inspect the raw files.
-- bet1's own site takes no end-of-day cutoff, so in direct mode its entries from games past today are expected there and nowhere else.
+- betDraftKings' own site takes no end-of-day cutoff, so in direct mode its entries from games past today are expected there and nowhere else.
 - A book in comparison mode is read off each game's odds tab, as the over on 0.5 goals: the report calls that market "Goals Scored, 1 or more goals". Only games that hadn't started are read.
 - The anytime call is made from wording and stated terms. Confirm a FAIL, or an unfamiliar market name, in the raw file before acting on it.
 

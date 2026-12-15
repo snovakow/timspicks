@@ -242,7 +242,7 @@ const dataDir = liveDir ? join(liveDir, 'data') : null;
 // shows the gap. A list the scraper can't read stops every run at the books
 const bookListPath = [liveDir && join(liveDir, 'sportsbooks.json'), join(repoRoot, 'public', 'sportsbooks.json')].find(isFile) ?? null;
 const bookList = readJson(bookListPath);
-const bookListOk = Array.isArray(bookList) && bookList.every((book) => /^bet\d+$/.test(book?.key ?? '') && ['direct', 'comparison', 'off'].includes(book?.mode));
+const bookListOk = Array.isArray(bookList) && bookList.every((book) => /^bet[A-Za-z0-9]+$/.test(book?.key ?? '') && ['direct', 'comparison', 'off'].includes(book?.mode));
 const BOOKS = bookListOk ? bookList.filter((book) => book.mode !== 'off').map((book) => book.key) : [];
 const SNAPSHOT_FILES = [...BOOKS.map((book) => `${book}.json`), 'helper.json'];
 const logPath = expand(options.log) ?? job?.log ?? null;

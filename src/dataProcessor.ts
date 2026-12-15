@@ -548,12 +548,12 @@ export const unlistedPlayers = (
 };
 
 export const oddsNameMap = new Map<string, string>();
-oddsNameMap.set("Aatu Räty", "Aatu Raty"); // DraftKings FanDuel BetMGM BetRivers bet365
+oddsNameMap.set("Aatu Räty", "Aatu Raty"); // DraftKings FanDuel BetMGM BetRivers bet365 theScore
 oddsNameMap.set("Aleksanteri Kaskimaki", "Alexander Kaskimäki"); // BetRivers
 oddsNameMap.set("Alex DeBrincat", "Alex Debrincat"); // BetMGM
-oddsNameMap.set("Alex Kerfoot", "Alexander Kerfoot"); // DraftKings FanDuel BetMGM BetRivers bet365
-oddsNameMap.set("Alexander Wennberg", "Alex Wennberg"); // DraftKings FanDuel BetMGM BetRivers bet365
-oddsNameMap.set("Alexei Toropchenko", "Alexey Toropchenko"); // DraftKings FanDuel BetMGM bet365
+oddsNameMap.set("Alex Kerfoot", "Alexander Kerfoot"); // DraftKings FanDuel BetMGM BetRivers bet365 theScore
+oddsNameMap.set("Alexander Wennberg", "Alex Wennberg"); // DraftKings FanDuel BetMGM BetRivers bet365 theScore
+oddsNameMap.set("Alexei Toropchenko", "Alexey Toropchenko"); // DraftKings FanDuel BetMGM bet365 theScore
 oddsNameMap.set("Alexis Lafrenière", "Alexis Lafreniere"); // DraftKings FanDuel
 oddsNameMap.set("Aliaksei Protas", "Alexei Protas"); // BetRivers (lang)
 oddsNameMap.set("Anton Silaev", "Anton Silayev"); // FanDuel BetRivers
@@ -571,24 +571,24 @@ oddsNameMap.set("Dmitri Simashev", "Dimitri Simashev"); // BetRivers
 oddsNameMap.set("Dmitry Orlov", "Dimitri Orlov"); // BetRivers
 oddsNameMap.set("Egor Chinakhov", "Yegor Chinakhov"); // DraftKings BetMGM BetRivers
 oddsNameMap.set("Ethan Del Mastro", "Ethan del Mastro"); // FanDuel
-oddsNameMap.set("Frederick Gaudreau", "Freddy Gaudreau"); // DraftKings FanDuel BetMGM BetRivers bet365
+oddsNameMap.set("Frederick Gaudreau", "Freddy Gaudreau"); // DraftKings FanDuel BetMGM BetRivers bet365 theScore
 oddsNameMap.set("Gabe Perreault", "Gabriel Perreault"); // BetMGM
 oddsNameMap.set("Isaac Howard", "Issac Howard"); // FanDuel
 oddsNameMap.set("J.J. Moser", "Janis Jérôme Moser"); // BetRivers
 oddsNameMap.set("J.T. Compher", "JT Compher"); // BetRivers
 oddsNameMap.set("Jacob Trouba", "Jake Trouba"); // BetMGM
-oddsNameMap.set("Jake Middleton", "Jacob Middleton"); // DraftKings BetRivers bet365 (lang)
+oddsNameMap.set("Jake Middleton", "Jacob Middleton"); // DraftKings BetRivers bet365 theScore (lang)
 oddsNameMap.set("James van Riemsdyk", "James Van Riemsdyk"); // BetMGM
-oddsNameMap.set("Jeffrey Viel", "Jeff Viel"); // DraftKings FanDuel BetMGM BetRivers bet365
+oddsNameMap.set("Jeffrey Viel", "Jeff Viel"); // DraftKings FanDuel BetMGM BetRivers bet365 theScore
 oddsNameMap.set("JJ Peterka", "John-Jason Peterka"); // BetRivers
-oddsNameMap.set("Joe Veleno", "Joseph Veleno"); // BetRivers bet365
+oddsNameMap.set("Joe Veleno", "Joseph Veleno"); // BetRivers bet365 theScore
 oddsNameMap.set("Josh Morrissey", "Joshua Morrissey"); // BetRivers
-oddsNameMap.set("Josh Norris", "Joshua Norris"); // DraftKings FanDuel BetMGM BetRivers bet365
+oddsNameMap.set("Josh Norris", "Joshua Norris"); // DraftKings FanDuel BetMGM BetRivers bet365 theScore
 oddsNameMap.set("Josh Samanski", "Joshua Samanski"); // BetMGM
 oddsNameMap.set("Lenni Hameenaho", "Lenni Hämeenaho"); // BetRivers
 oddsNameMap.set("Liam Ohgren", "Liam Öhgren"); // BetRivers (lang)
 oddsNameMap.set("MacKenzie Weegar", "MacKenzie Weegar (UTA)"); // BetMGM
-oddsNameMap.set("Martin Fehérváry", "Martin Fehervary"); // DraftKings FanDuel BetMGM BetRivers bet365
+oddsNameMap.set("Martin Fehérváry", "Martin Fehervary"); // DraftKings FanDuel BetMGM BetRivers bet365 theScore
 oddsNameMap.set("Martin Pospisil", "Martin Pospíšil"); // BetRivers (lang)
 oddsNameMap.set("Matt Boldy", "Matthew Boldy"); // BetRivers
 oddsNameMap.set("Matt Coronato", "Matthew Coronato"); // BetRivers
@@ -596,11 +596,11 @@ oddsNameMap.set("Matt Savoie", "Matthew Savoie"); // BetMGM BetRivers
 oddsNameMap.set("Max Crozier", "Maxwell Crozier"); // BetRivers
 oddsNameMap.set("Maxim Tsyplakov", "Maksim Tsyplakov"); // DraftKings
 oddsNameMap.set("Michael McCarron", "Mike McCarron"); // BetMGM
-oddsNameMap.set("Mike Matheson", "Michael Matheson"); // DraftKings FanDuel BetMGM BetRivers bet365
-oddsNameMap.set("Mitch Marner", "Mitchell Marner"); // DraftKings FanDuel BetMGM BetRivers bet365 (lang)
-oddsNameMap.set("Nick Paul", "Nicholas Paul"); // DraftKings FanDuel BetMGM BetRivers bet365
+oddsNameMap.set("Mike Matheson", "Michael Matheson"); // DraftKings FanDuel BetMGM BetRivers bet365 theScore
+oddsNameMap.set("Mitch Marner", "Mitchell Marner"); // DraftKings FanDuel BetMGM BetRivers bet365 theScore (lang)
+oddsNameMap.set("Nick Paul", "Nicholas Paul"); // DraftKings FanDuel BetMGM BetRivers bet365 theScore
 oddsNameMap.set("Nick Robertson", "Nicholas Robertson"); // DraftKings FanDuel BetMGM BetRivers
-oddsNameMap.set("Nick Suzuki", "Nicholas Suzuki"); // DraftKings FanDuel BetMGM BetRivers bet365
+oddsNameMap.set("Nick Suzuki", "Nicholas Suzuki"); // DraftKings FanDuel BetMGM BetRivers bet365 theScore
 oddsNameMap.set("Oliver Bjorkstrand", "Oliver Björkstrand"); // BetRivers
 oddsNameMap.set("Olli Määttä", "Olli Maatta"); // DraftKings FanDuel (lang)
 oddsNameMap.set("Ondrej Palat", "Ondrej Palát"); // BetRivers (lang mix and match)
@@ -611,7 +611,7 @@ oddsNameMap.set("Simon Holmstrom", "Simon Holmström"); // BetRivers (lang)
 oddsNameMap.set("T.J. Hughes", "T.J Hughes"); // BetRivers
 oddsNameMap.set("Teuvo Teravainen", "Teuvo Teräväinen"); // BetRivers (lang)
 oddsNameMap.set("Tim Stützle", "Tim Stuetzle"); // DraftKings
-oddsNameMap.set("Tommy Novak", "Thomas Novak"); // BetMGM BetRivers bet365 (lang)
+oddsNameMap.set("Tommy Novak", "Thomas Novak"); // BetMGM BetRivers bet365 theScore (lang)
 oddsNameMap.set("Trevor van Riemsdyk", "Trevor Van Riemsdyk"); // BetRivers
 oddsNameMap.set("Vasily Podkolzin", "Vasili Podkolzin"); // BetRivers (lang)
 oddsNameMap.set("Vincent Trocheck", "Vincent Trochek"); // BetMGM
@@ -683,8 +683,8 @@ export const mapPlayers = (
 // Each book's spellings for the two Elias Petterssons, by player id, since the plain name can't tell them apart. A
 // book that changed its spelling keeps the old one after the new, since older snapshots still carry it
 const eliasPettersson: Record<number, Partial<Record<SportsbookKey, string[]>>> = {
-	8480012: { bet1: ["Elias Pettersson"], bet2: ["Elias Pettersson #40"], bet3: ["Elias Pettersson", "Elias Pettersson (1998)"], bet4: ["Elias Pettersson (1998)"], bet5: ["Elias Pettersson"] },
-	8483678: { bet1: ["Elias-Nils Pettersson"], bet2: ["Elias Nils Pettersson #25", "Elias Pettersson #25"], bet3: ["Elias Nils Pettersson"], bet4: ["Elias Pettersson (2004)"] },
+	8480012: { betDraftKings: ["Elias Pettersson"], betFanDuel: ["Elias Pettersson #40"], betMGM: ["Elias Pettersson", "Elias Pettersson (1998)"], betRivers: ["Elias Pettersson (1998)"], bet365: ["Elias Pettersson"], betScore: ["Elias Pettersson"] },
+	8483678: { betDraftKings: ["Elias-Nils Pettersson"], betFanDuel: ["Elias Nils Pettersson #25", "Elias Pettersson #25"], betMGM: ["Elias Nils Pettersson"], betRivers: ["Elias Pettersson (2004)"] },
 };
 // The name whose players are priced by the table above rather than by name
 const idKeyedName = (fullName: string): boolean => fullName === "Elias Pettersson";
