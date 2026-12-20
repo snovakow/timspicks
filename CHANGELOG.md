@@ -2,6 +2,10 @@
 
 Version Release Notes
 
+## 1.1.1 - 2026-12-20
+
+- Backend improvements
+
 ## 1.1.0 - 2026-12-15
 
 - Sixth sportsbook in the tables, stats and Avg, with its closing odds on past days
