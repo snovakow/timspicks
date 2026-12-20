@@ -48,7 +48,7 @@ The **Attention** section lists anything that needs the user. Stop and ask about
 - a version changed outside this skill, where `package.json` no longer holds the baseline's version. Ask whether to undo that change or to pass the intended version as the argument.
 - a `CHANGELOG.md` section headed with a version that isn't the baseline's, written by hand or by a run that never finished. Keep its text as notes for this run's section and drop the heading. Unless the arguments give the version, ask whether that number is the one meant.
 
-The release-check items there are covered in step 2. If nothing is new since the baseline, say so and stop.
+The release-check items there are covered in step 2. If nothing is new since the baseline, say so and stop, and end that message with `Nothing new to commit`, alone in a paragraph of its own as its last line, so that this end shows as plainly as a complete run's `Done`.
 
 ## 2. Review the range
 
@@ -277,6 +277,8 @@ Then report, briefly:
   - what needs no update
 
   Mention that PHP changes reach the cron only once copied. `dist/data`, `dist/players` and `dist/auth.json` are never copied, because the server writes the live copies.
+
+Where the run is complete and successful, end the report with `Done`, alone in a paragraph of its own as the last line of the message, below the live update list: every planned commit is made, the version commit last, and the checks above hold. The end of the thread then shows, without the report being read, that the run finished. Nothing follows the word, and no other message of the run carries it: one that stops to ask, that finds nothing new to commit, or that ends on a failed check, a conflict or a step the run couldn't finish closes on that instead.
 
 ## 10. After the report
 
